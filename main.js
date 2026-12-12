@@ -1,7 +1,6 @@
 import * as T from 'three/webgpu';
 import {pass,screenUV,positionGeometry,positionWorld,texture3D,vec2,vec3,vec4,float,mix,smoothstep,exp,mx_noise_float,luminance,rand,step,uniform} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildStreet} from './street.js';
 import {physicalNodes,loadScans} from './surfaces.js';
 
@@ -21,24 +20,9 @@ async function start(){
   const moon=smoothstep(.011,.013,a).oneMinus().mul(cloud.mul(-.48).add(1));
   skyMat.colorNode=dusk.add(vec3(.64,.76,1).mul(halo)).mul(cloud.mul(-.4).add(1)).add(vec3(5,6,7).mul(moon)).add(stars.mul(.26).mul(cloud.oneMinus()));
   const sky=new T.Mesh(new T.SphereGeometry(85,48,32),skyMat);sky.frustumCulled=false;scene.add(sky);
-  const props=[
-    {id:'potted_plant_02',x:-4.15,z:1.18,yaw:.48},
-    {id:'plastic_crate_01',x:4.17,z:-2.58,yaw:-.19}
-  ];
-  const loader=new GLTFLoader();
-  const [,models]=await Promise.all([loadScans(renderer.getMaxAnisotropy()),Promise.all(props.map(({id})=>{
-    const url=`${import.meta.env.BASE_URL}models/${id}/${id}.gltf`;
-    return loader.loadAsync(url).catch(cause=>{throw new Error(`Cannot load model: ${id}`,{cause});});
-  }))]);
+  await loadScans(renderer.getMaxAnisotropy());
   const stoneView=new URLSearchParams(location.search).get('stones');
   const {lamps,obstacles,probes,posterCount,setPosterCount}=buildStreet(scene,stoneView!=='before');
-  for(const [i,{scene:model}] of models.entries()){
-    const {x,z,yaw}=props[i];model.rotation.y=yaw;
-    const bounds=new T.Box3().setFromObject(model,true),center=bounds.getCenter(new T.Vector3());
-    model.position.set(x-center.x,.132-bounds.min.y,z-center.z);bounds.translate(model.position);
-    model.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
-    obstacles.push([bounds.min.x,bounds.max.x,bounds.min.z,bounds.max.z]);scene.add(model);
-  }
   const physical=new Map();function upgrade(m){if(!physical.has(m))physical.set(m,physicalNodes(renderer,m));return physical.get(m);}
   scene.traverse(o=>{if(o.isMesh&&o!==sky)o.material=Array.isArray(o.material)?o.material.map(upgrade):upgrade(o.material);});
   const bounce=texture3D(probes,positionWorld.sub(vec3(-5,0,-11)).div(vec3(10,9,22)).saturate()).rgb;

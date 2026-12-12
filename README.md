@@ -2,9 +2,14 @@
 
 [Walk Via Manifesto on GitHub Pages](https://tezzutezzu.github.io/via-manifesto/). Pushes to `main` build and deploy the site automatically.
 
-A small, original browser night walk inspired by the supplied Matera street views. Architecture, lettering, minor surface materials, sky and lighting are generated locally. Four scanned materials and two props from Poly Haven are bundled locally, with no remote requests or API keys at runtime. This is an artistic reconstruction, not a survey.
+A $10 / 15 minutes experiment with GPT-6.2 Astra model which turned into an enquiry in understanding what the model knows about Matera through the generation of random procedural posters.
+
+Architecture, lettering, minor surface materials, sky and lighting are all generated locally. 
+
 
 ## Scanned materials
+
+Four scanned materials from Poly Haven are bundled locally, with no remote requests or API keys at runtime. This is an artistic reconstruction, not a survey.
 
 All four sets are [CC0](https://polyhaven.com/license). Each includes base color, OpenGL normal and roughness maps converted to WebP. Texture coordinates use the physical width of each scan.
 
@@ -15,9 +20,7 @@ All four sets are [CC0](https://polyhaven.com/license). Each includes base color
 | Church masonry | [White Sandstone Blocks 02](https://polyhaven.com/a/white_sandstone_blocks_02) | Rob Tuytel | 1K / 2 m |
 | Sidewalk slabs | [Floor Pavement](https://polyhaven.com/a/floor_pavement) | Charlotte Baglioni and Dario Barresi | 2K / 2 m |
 
-The [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) and [Plastic Crate 01](https://polyhaven.com/a/plastic_crate_01) models are also CC0. They use the original glTF geometry and 1K materials at their native meter scale, and their footprints participate in walking collisions.
-
-Append `?stones` to the local URL to start facing the two-metre paving trial beside the planter, or `?stones=before` for the original paving from the same viewpoint. Only this stretch uses individually cut slabs and chipped curbs.
+Append `?stones` to the local URL to start facing the two-metre paving trial on the left sidewalk, or `?stones=before` for the original paving from the same viewpoint. Only this stretch uses individually cut slabs and chipped curbs.
 
 Run `npm ci` and `npm run dev`. Open the localhost URL printed by Vite. Use `npm run build` for a static deployment of `dist/`.
 
@@ -28,3 +31,20 @@ Open **Render settings** at the upper right (pause with Escape while walking on 
 Three.js RenderPipeline renders one HDR scene pass with a reduced-resolution highlight bloom. Saturation and a gentle vignette share the final composite before ACES tone mapping; output is display-referred sRGB, not native HDR10. Tune the `PHOTO` constants in [main.js](./main.js) for initial exposure, saturation, vignette, bloom threshold, radius, strength and resolution. The WebGPU renderer can fall back to its WebGL 2 backend on compatible hardware.
 
 Physical materials combine scanned or generated surface maps with material-specific IOR, metalness and finish. Painted rails use a dielectric coating; exposed brass, copper and iron use tinted metallic reflections. A static HDR reflection probe, a baked one-bounce irradiance volume and cached filtered shadows light the street without rendering new reflections or shadow maps every frame.
+
+## Original prompt
+I want you to implement a view of a road in Matera (see photos attached), most photorealistic, most impressive scene possible of global illumination with HDR supports.
+
+It's dark at night, the lights are dim but the moon is bright and hiding behind the church tower.
+
+The scene must be played like a very real first person walking experier I must feel like I'm walking around with a body cam. only develop 10 meter radius area, It must feel very gritty and photorealsitic.
+
+## Original prompt
+(loosely based on https://x.com/Dimillian/status/2131676819099361417)
+
+I want you to implement a view of a road in Matera (see photos attached), most photorealistic, most impressive scene possible. Global illumination with HDR support.
+
+It's dark at night, the lights are dim but the moon is bright and hiding behind the church tower.
+
+The scene must be played like a very real first person walking. It must feel like I'm walking around with a body cam. Only develop 10 meter radius area, it must feel very gritty and photorealistic.
+

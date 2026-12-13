@@ -2,6 +2,9 @@ import * as T from 'three/webgpu';
 import {pass,screenUV,positionGeometry,positionWorld,texture3D,vec2,vec3,vec4,float,mix,smoothstep,exp,mx_noise_float,luminance,rand,step,uniform} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {buildStreet} from './street.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import orcioUrl from './assets/orcio.glb?url';
+import oliveUrl from './assets/olive.glb?url';
 import {physicalNodes,loadScans} from './surfaces.js';
 
 const el=id=>document.getElementById(id),canvas=el('view');
@@ -13,16 +16,24 @@ async function start(){
   scene.fog=new T.FogExp2(0x172237,.028);
   const skyMat=new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false});
   const d=positionGeometry.normalize(),a=d.sub(vec3(moonDir)).length(),skyUV=d.xz.div(d.y.add(.19).max(.13)).mul(vec2(2.4,4.3));
-  const cloud=smoothstep(-.38,.55,mx_noise_float(skyUV).add(mx_noise_float(skyUV.mul(3.8)).mul(.27)));
+  const skyTime=uniform(0),wind=skyTime.mul(vec2(.023,-.009));
+  const cloud=smoothstep(-.38,.55,mx_noise_float(skyUV.add(wind)).add(mx_noise_float(skyUV.mul(3.8).add(wind.mul(3.1))).mul(.27)));
   const dusk=mix(vec3(.044,.067,.104),vec3(.007,.016,.038),smoothstep(0,.85,d.y));
   const halo=exp(a.mul(-9)).mul(.33).add(exp(a.mul(-45)).mul(.47));
   const starUV=d.xz.div(d.y.max(0).add(1)).mul(680),stars=step(.997,rand(starUV.floor())).mul(smoothstep(.04,.32,starUV.fract().sub(.5).length()).oneMinus());
   const moon=smoothstep(.011,.013,a).oneMinus().mul(cloud.mul(-.48).add(1));
-  skyMat.colorNode=dusk.add(vec3(.64,.76,1).mul(halo)).mul(cloud.mul(-.4).add(1)).add(vec3(5,6,7).mul(moon)).add(stars.mul(.26).mul(cloud.oneMinus()));
+  const veil=cloud.mul(vec3(.016,.019,.025)).mul(halo.mul(3).add(.35));
+  skyMat.colorNode=dusk.add(vec3(.64,.76,1).mul(halo)).mul(cloud.mul(-.4).add(1)).add(veil).add(vec3(5,6,7).mul(moon)).add(stars.mul(.26).mul(cloud.oneMinus()));
   const sky=new T.Mesh(new T.SphereGeometry(85,48,32),skyMat);sky.frustumCulled=false;scene.add(sky);
-  await loadScans(renderer.getMaxAnisotropy());
+  const loader=new GLTFLoader();
+  const [,orcio,olive]=await Promise.all([loadScans(renderer.getMaxAnisotropy()),loader.loadAsync(orcioUrl),loader.loadAsync(oliveUrl)]);
   const stoneView=new URLSearchParams(location.search).get('stones');
-  const {lamps,obstacles,probes,posterCount,setPosterCount}=buildStreet(scene,stoneView!=='before');
+  const {lamps,obstacles,probes,posterCount,setPosterCount,updateWindow}=buildStreet(scene,stoneView!=='before');
+  const jar=orcio.scene;jar.position.set(-4.05,.132,.85);jar.rotation.y=-.57;scene.add(jar);
+  const jarBounds=new T.Box3().setFromObject(jar,true);
+  obstacles.push([jarBounds.min.x,jarBounds.max.x,jarBounds.min.z,jarBounds.max.z]);
+  olive.scene.position.y=.565;jar.add(olive.scene);
+  jar.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
   const physical=new Map();function upgrade(m){if(!physical.has(m))physical.set(m,physicalNodes(renderer,m));return physical.get(m);}
   scene.traverse(o=>{if(o.isMesh&&o!==sky)o.material=Array.isArray(o.material)?o.material.map(upgrade):upgrade(o.material);});
   const bounce=texture3D(probes,positionWorld.sub(vec3(-5,0,-11)).div(vec3(10,9,22)).saturate()).rgb;
@@ -59,6 +70,7 @@ async function start(){
   addEventListener('keydown',e=>{if(!walking)return;if(e.code==='Escape'){active(false);return;}if(/^Key[WASD]$|^Arrow/.test(e.code)){e.preventDefault();held.add(e.code);}});addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>active(false));
   const test=(x,z)=>x*x+z*z<=100&&Math.abs(x)<4.37&&z> -10.18&&!obstacles.some(([a,b,c,d])=>x>a-.21&&x<b+.21&&z>c-.21&&z<d+.21);
   function frame(ms){const dt=Math.min(.05,(ms-last)*.001);last=ms;const key=(a,b)=>Number(held.has(a)||held.has(b));wish.set(key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+stick.x,key('KeyS','ArrowDown')-key('KeyW','ArrowUp')+stick.y).clampLength(0,1).rotateAround(origin,-yaw).multiplyScalar(1.47);vel.lerp(wish,1-Math.exp(-dt*8));const dx=vel.x*dt,dz=vel.y*dt;let dist=0;if(test(pos.x+dx,pos.y)){pos.x+=dx;dist+=dx*dx;}if(test(pos.x,pos.y+dz)){pos.y+=dz;dist+=dz*dz;}phase+=Math.sqrt(dist)*5.6;time+=walking?dt:0;const motion=Math.min(1,Math.sqrt(dist)/Math.max(.001,dt));lift=T.MathUtils.damp(lift,pos.x>3.39||pos.x< -3.13+Math.max(0,-pos.y-3)**2*.025?.14:0,14,dt);
+    skyTime.value+=dt;updateWindow(dt);
     camera.position.set(pos.x+Math.sin(phase)*.024*motion,1.57+lift+.027*Math.sin(phase*2)*motion+.003*Math.sin(ms*.0017),pos.y);camera.rotation.order='YXZ';camera.rotation.set(pitch+.004*Math.cos(phase*2)*motion,yaw,.009*Math.sin(phase)*motion);sky.position.copy(camera.position);el('time').textContent=new Date(Math.floor(time)*1000).toISOString().slice(11,19);pipeline.render();requestAnimationFrame(frame);}
   const origin=new T.Vector2();el('enter').disabled=false;el('enter').textContent='Enter the street  →';if(touch)el('intro').querySelector('small').textContent='Thumb pad to walk · Swipe to look';requestAnimationFrame(frame);
 }

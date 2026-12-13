@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {material,seeded} from './surfaces.js';
 import {createPrints} from './posters.js';
+import {occupiedWindow} from './apartment.js';
 
 export function buildStreet(scene,stoneTrial=true) {
   const rand=seeded(2424), batches=new Map(),lamps=[],obstacles=[];
@@ -31,11 +32,13 @@ export function buildStreet(scene,stoneTrial=true) {
   }
   const linen=M('#948674'),pane=new T.PlaneGeometry();
   const glazing=M('#c4d3df','',{ior:1.52,roughness:.34,transparent:true,opacity:.18,depthWrite:false});
-  function window(x,y,w,h,lit,shutter){const depth=facade?-.24:.14;if(facade)aperture(x,y-h/2,w,h);for(const j of [-1,1]){B(trim,x+j*(w+.062)/2,y,.015,.063,h+.1,.09);B(iron,x+j*(w-.038)/2,y,depth,.038,h,.055);}B(trim,x,y+h/2,.019,w+.13,.076,.09);B(black,x,y,depth-.12,w,h,.025);
-    if(lit){B(windowLight,x,y,depth-.105,w-.06,h-.06,.02);for(let k=0;k<8;k++){const j=k<4?-1:1;E(linen,x+j*(w*.45-(k%4)*.043),y,depth-.069,.031,h*.49,.027);}}
+  let updateWindow;
+  function window(x,y,w,h,lit,shutter,occupied=false){const depth=occupied?-.075:facade?-.24:.14;if(facade)aperture(x,y-h/2,w,h);for(const j of [-1,1]){B(trim,x+j*(w+.062)/2,y,.015,.063,h+.1,.09);B(iron,x+j*(w-.038)/2,y,depth,.038,h,.055);}B(trim,x,y+h/2,.019,w+.13,.076,.09);B(black,x,y,depth-.12,w,h,.025);
+    if(occupied){B(windowLight,x,y,depth-.105,w-.06,h-.06,.02);const {room,update}=occupiedWindow(w,h,seeded(241));room.position.set(x,y,depth);room.applyMatrix4(frame);scene.add(room);updateWindow=update;}
+    else if(lit){B(windowLight,x,y,depth-.105,w-.06,h-.06,.02);for(let k=0;k<8;k++){const j=k<4?-1:1;E(linen,x+j*(w*.45-(k%4)*.043),y,depth-.069,.031,h*.49,.027);}}
     else B(glass,x,y,depth-.08,w-.06,h-.05,.03);
     part(pane,glazing,x,y,depth+.005,w-.05,h-.05,1);B(iron,x,y,depth+.021,.037,h,.048);B(iron,x,y+.22*h,depth+.021,w,.032,.041);rounded(trim,x,y-h/2,-.035,w+.22,.08,.43,.012);
-    if(shutter){const len=h*(.24+rand()*.57),z=facade?-.075:.21;B(blue,x,y+h/2-len/2,z,w,len,.036);for(let t=.028;t<len;t+=.052)B(iron,x,y+h/2-t,z+.022,w,.008,.012);}}
+    if(shutter){const drop=.24+rand()*.57,len=h*(occupied?.10:drop),z=facade?-.075:.21;B(blue,x,y+h/2-len/2,z,w,len,.036);for(let t=.028;t<len;t+=.052)B(iron,x,y+h/2-t,z+.022,w,.008,.012);}}
   function balcony(x,y,w){B(trim,x,y,.53,w,.17,1.13);B(base,x,y-.09,1.07,w,.06,.09);for(const k of [-1,1]){B(iron,x+k*w/2,y+.55,.57,.035,.038,1.12);B(iron,x+k*w/2,y+.94,.57,.046,.045,1.12);for(let j=0;j<6;j++)B(iron,x+k*w/2,y+.51,.12+j*.195,.026,.84,.026);}for(const h of [.14,.83,.96])B(iron,x,y+h,1.10,w,.033,.04);for(let j=0;j<=Math.ceil(w/.145);j++)B(iron,x-w/2+w*j/Math.ceil(w/.145),y+.54,1.1,.023,.86,.028);}
   const grille=new T.TorusGeometry(1,.028,5,40);
   function ac(x,y){B(enamel,x,y,.22,.65,.43,.40);E(black,x-.10,y,.425,.171,.171,.01);for(let k=0;k<5;k++){const a=k*Math.PI*.4;E(iron,x-.1+.075*Math.cos(a),y+.075*Math.sin(a),.438,.069,.034,.009,0,0,a+.4);}for(const r of [.045,.087,.13,.163])part(grille,enamel,x-.10,y,.454,r,r,r);for(const a of [-.2,.2])B(iron,x+a,y-.26,.20,.045,.06,.45);for(let i=0;i<8;i++)B(base,x+.17,y-.125+i*.033,.425,.13,.011,.01);cable(trim,[[x+.29,y-.12,.27],[x+.36,y-.28,.18],[x+.38,y-.37,.05]],.020);}
@@ -46,7 +49,7 @@ export function buildStreet(scene,stoneTrial=true) {
     const h=(side<0?[8.7,8.1,8.6,7.8]:[8.1,9.3,7.8,7.8])[i],wall=plaster[(i+(side>0?2:0))%4];facade=new T.Shape();facade.moveTo(-2.75,0);facade.lineTo(-2.75,h);facade.lineTo(2.75,h);facade.lineTo(2.75,0);facade.closePath();B(wall,0,h/2,-.99,5.50,h,1.1);for(const [a,b] of [[-2.75,-1.74],[-.50,2.75]])B(base,(a+b)/2,.32,.015,b-a,.64,.03);B(trim,0,h-.12,.10,5.58,.18,.27);B(side>0&&i===2?salmon:trim,0,3.0,.06,5.50,.15,.16);door(-1.12,i%2===0);
     if(side<0){const hole=new T.Path();hole.absarc(1.2,2.04,.425,0,Math.PI*2,false);facade.holes.push(hole);E(glass,1.20,2.04,-.24,.425,.425,.025);part(ring,trim,1.20,2.04,.022,.48,.48,.33);}
     else window(1.12,1.62,.99,1.35,false,true);
-    for(let floor=0;floor<2;floor++){const y=3.32+floor*2.28;for(const j of [-1,1])window(j*1.18,y+.91,.93,1.82,rand()<.18,true);balcony(i%2===0?0:-1.04,y-.07,i%2===0?4.72:2.65);if(i%2||floor===0)ac(2.18,y+.45);}
+    for(let floor=0;floor<2;floor++){const y=3.32+floor*2.28;for(const j of [-1,1])window(j*1.18,y+.91,.93,1.82,rand()<.18,true,side===1&&i===1&&floor===0&&j===1);balcony(i%2===0?0:-1.04,y-.07,i%2===0?4.72:2.65);if(i%2||floor===0)ac(2.18,y+.45);}
     part(new T.ExtrudeGeometry(facade,{depth:.44,bevelEnabled:false,curveSegments:28}),wall,0,0,-.44,1,1,1);facade=null;
     for(let k=0;k<3;k++)cable(wire,[[-2.75,2.78+k*.048,.14],[-.8,2.70+k*.048,.17],[2.75,2.8+k*.048,.12]],.012);
     C(copper,-2.51,h*.5,.095,.06,h,.06);for(let k=.3;k<h;k+=1.3)C(iron,-2.51,k,.095,.072,.042,.072);
@@ -116,7 +119,7 @@ export function buildStreet(scene,stoneTrial=true) {
   for(const [g,by] of batches)for(const [m,matrices] of by){const mesh=new T.InstancedMesh(g,m,matrices.length);matrices.forEach((a,i)=>mesh.setMatrixAt(i,a));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);}
   // Interleave facades so low counts still distribute prints along the street.
   const ordered=posters.filter((_,i)=>i%2===0).concat(posters.filter((_,i)=>i%2===1).reverse());
-  return {lamps,obstacles,probes,posterCount:ordered.length,setPosterCount(n){ordered.forEach((sheet,i)=>sheet.visible=i<n);}};
+  return {lamps,obstacles,probes,updateWindow,posterCount:ordered.length,setPosterCount(n){ordered.forEach((sheet,i)=>sheet.visible=i<n);}};
 }
 
 // Single diffuse bounce from lamp-lit patches of road, pavement and facade.

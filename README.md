@@ -6,6 +6,10 @@ A $10 / 15 minutes experiment with GPT-6.2 Astra model which turned into an enqu
 
 Architecture, lettering, minor surface materials, sky and lighting are all generated locally. 
 
+A Blender-modeled terracotta *orcio* sits on the left pavement beneath the lamp near number 24. Its hollow mouth, rolled lip, throwing rings and lug handles are modeled in geometry; vertex colors carry the firing variation, mineral deposits and darkened foot. A young olive grows from soil just below the rim. Its ridged trunk forks into fine shoots, and each folded leaf has a green upper face and a silvery underside. Both the [jar](./assets/orcio.glb) and the [olive tree](./assets/olive.glb) are bundled locally.
+
+Wind carries two scales of cloud cover across the moon and stars. From the entrance, look up at the first-floor window on the right, just beyond the nearest streetlamp. A resident occasionally draws the curtain aside, glances out, and lets the fabric settle; the street animation continues even while standing still.
+
 
 ## Scanned materials
 
